@@ -1,0 +1,10 @@
+winrt/windows/devices/radios/__init__.py,sha256=XOvZqZ53xSrhPmA5qv7mrb3Cn_mOqw4N0eeyd5wcjYg,267
+winrt/windows/devices/radios/__init__.pyi,sha256=dQz9Gr8qD_vLc0gVMDaRulVedT_0wyW55iFJ4lXWAGU,3098
+winrt/windows/devices/radios/__pycache__/__init__.cpython-312.pyc,,
+winrt/windows/devices/radios/_table.pywinrt,sha256=Ef_6xtfR36DF6HDTD8EKIC4ej7UBKWZF4aq5OjJwefo,10440
+winrt/windows/devices/radios/py.typed,sha256=47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU,0
+winrt_windows_devices_radios-4!10.0.28000.3231.dist-info/INSTALLER,sha256=zuuue4knoyJ-UwPPXg8fezS7VCrXJQrAP7zeNuwvFQg,4
+winrt_windows_devices_radios-4!10.0.28000.3231.dist-info/METADATA,sha256=eAu0O0TN4T_njNTKCI_En5iuIqlsP9_Vpot2ocKE4FE,1941
+winrt_windows_devices_radios-4!10.0.28000.3231.dist-info/RECORD,,
+winrt_windows_devices_radios-4!10.0.28000.3231.dist-info/WHEEL,sha256=2iZrJkDIkeDh0k9SikKMqFuRP-ua6mb4Ir1AsER4BEw,87
+winrt_windows_devices_radios-4!10.0.28000.3231.dist-info/licenses/LICENSE,sha256=dyVKOMqPV0fimbzMhqN3zpg6K6Y2OlekwrdfiZTBm8M,1225

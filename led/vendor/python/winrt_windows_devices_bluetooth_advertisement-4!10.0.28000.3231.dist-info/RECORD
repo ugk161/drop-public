@@ -1,0 +1,10 @@
+winrt/windows/devices/bluetooth/advertisement/__init__.py,sha256=1yZVYgsa0dyROILNVnSTyq-OgmVqXOBZmkEfE57VKzA,1301
+winrt/windows/devices/bluetooth/advertisement/__init__.pyi,sha256=Fd4PyI0UUa3Y9RiR5R_UjGO3zdxlAYSuMAT3v7lFSqM,33111
+winrt/windows/devices/bluetooth/advertisement/__pycache__/__init__.cpython-312.pyc,,
+winrt/windows/devices/bluetooth/advertisement/_table.pywinrt,sha256=253xjfCUPrb-ImWVVNwZnbz4h7k1RMalGpqoyV_DpTY,46400
+winrt/windows/devices/bluetooth/advertisement/py.typed,sha256=47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU,0
+winrt_windows_devices_bluetooth_advertisement-4!10.0.28000.3231.dist-info/INSTALLER,sha256=zuuue4knoyJ-UwPPXg8fezS7VCrXJQrAP7zeNuwvFQg,4
+winrt_windows_devices_bluetooth_advertisement-4!10.0.28000.3231.dist-info/METADATA,sha256=LGMxC0y_BbB-fHIynFZs3oTapVJ6p09ydDKQRV-Z8Zo,2279
+winrt_windows_devices_bluetooth_advertisement-4!10.0.28000.3231.dist-info/RECORD,,
+winrt_windows_devices_bluetooth_advertisement-4!10.0.28000.3231.dist-info/WHEEL,sha256=2iZrJkDIkeDh0k9SikKMqFuRP-ua6mb4Ir1AsER4BEw,87
+winrt_windows_devices_bluetooth_advertisement-4!10.0.28000.3231.dist-info/licenses/LICENSE,sha256=dyVKOMqPV0fimbzMhqN3zpg6K6Y2OlekwrdfiZTBm8M,1225

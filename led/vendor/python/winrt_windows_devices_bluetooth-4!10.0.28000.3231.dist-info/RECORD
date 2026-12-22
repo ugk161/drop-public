@@ -1,0 +1,10 @@
+winrt/windows/devices/bluetooth/__init__.py,sha256=RmWq5pdvVlhYIlgr95W26sPTmqhnJ_F72XEkfMtsH-I,2221
+winrt/windows/devices/bluetooth/__init__.pyi,sha256=AZ0wMOtCYT7IHvfqgKb3SNk3rRG3QCEH8JlbG1RSmbQ,55825
+winrt/windows/devices/bluetooth/__pycache__/__init__.cpython-312.pyc,,
+winrt/windows/devices/bluetooth/_table.pywinrt,sha256=hZk-8y2lL0KXhGVItBQ_hHcV9kztLT0mHi8zCz3aCXc,63440
+winrt/windows/devices/bluetooth/py.typed,sha256=47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU,0
+winrt_windows_devices_bluetooth-4!10.0.28000.3231.dist-info/INSTALLER,sha256=zuuue4knoyJ-UwPPXg8fezS7VCrXJQrAP7zeNuwvFQg,4
+winrt_windows_devices_bluetooth-4!10.0.28000.3231.dist-info/METADATA,sha256=W2zb6cmSaVJfHw6U2ejhYpyqN3iisA-F_740k_K_aaI,2566
+winrt_windows_devices_bluetooth-4!10.0.28000.3231.dist-info/RECORD,,
+winrt_windows_devices_bluetooth-4!10.0.28000.3231.dist-info/WHEEL,sha256=2iZrJkDIkeDh0k9SikKMqFuRP-ua6mb4Ir1AsER4BEw,87
+winrt_windows_devices_bluetooth-4!10.0.28000.3231.dist-info/licenses/LICENSE,sha256=dyVKOMqPV0fimbzMhqN3zpg6K6Y2OlekwrdfiZTBm8M,1225

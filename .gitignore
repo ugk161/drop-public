@@ -1,0 +1,14 @@
+# 运行时数据：上传的文件、日志、PID
+pc-drop/data/
+pc-drop/logs/
+pc-drop/*.pid
+
+# 日志与写盘过程中的临时文件
+*.log
+*.prev
+*.bak
+*.bad
+*.new
+
+node_modules/
+.trae/

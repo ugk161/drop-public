@@ -1,0 +1,20 @@
+[
+  {
+    "name": "灯带 1",
+    "match": "GATT--DEMO",
+    "address": "00:00:00:00:00:01",
+    "proto": "mrstar"
+  },
+  {
+    "name": "灯带 2",
+    "match": "GATT--DEMO",
+    "address": "00:00:00:00:00:02",
+    "proto": "mrstar"
+  },
+  {
+    "name": "灯带 3",
+    "match": "ELK-BLEDOM",
+    "address": "00:00:00:00:00:03",
+    "proto": "elk"
+  }
+]

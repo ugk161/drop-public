@@ -1,0 +1,10 @@
+winrt/windows/foundation/collections/__init__.py,sha256=-IJlQFql3DfPa1urEZcZlzR-CcC56fCEA0lx5c15fDw,1447
+winrt/windows/foundation/collections/__init__.pyi,sha256=_WCD39uD0lI7VI0eA4PfEZYzSm5zSbMTJQubYlexFw8,18259
+winrt/windows/foundation/collections/__pycache__/__init__.cpython-312.pyc,,
+winrt/windows/foundation/collections/_table.pywinrt,sha256=_wHCU2nogCe8QoGJYwq0EY-0g6f6jRqMBzirgcC5FF4,23752
+winrt/windows/foundation/collections/py.typed,sha256=47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU,0
+winrt_windows_foundation_collections-4!10.0.28000.3231.dist-info/INSTALLER,sha256=zuuue4knoyJ-UwPPXg8fezS7VCrXJQrAP7zeNuwvFQg,4
+winrt_windows_foundation_collections-4!10.0.28000.3231.dist-info/METADATA,sha256=svM_EsCTWlEOJIVQhfmqugB7rPLSI1mzffoR_bU6Dac,1826
+winrt_windows_foundation_collections-4!10.0.28000.3231.dist-info/RECORD,,
+winrt_windows_foundation_collections-4!10.0.28000.3231.dist-info/WHEEL,sha256=2iZrJkDIkeDh0k9SikKMqFuRP-ua6mb4Ir1AsER4BEw,87
+winrt_windows_foundation_collections-4!10.0.28000.3231.dist-info/licenses/LICENSE,sha256=dyVKOMqPV0fimbzMhqN3zpg6K6Y2OlekwrdfiZTBm8M,1225

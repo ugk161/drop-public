@@ -1,0 +1,52 @@
+Drop 项目（本机版）
+
+1. 双击 启动投递.exe（弹窗显示访问地址），同一 Wi-Fi 下打开 http://<本机IP>:8088/ 。
+   灯带控制页：http://<本机IP>:8088/led（也可以点页面右上角的「灯带」）。支持调色、亮度、速度（0-100）、开关与灯效，MR Star 与 ELK 两种灯带都能调速。右上角「重连」会立刻重连全部灯带，有离线灯带时自动扫描并按广播名改绑地址。
+   也可以继续用 启动投递.bat，效果相同。
+2. 停止：双击 停止投递.bat。
+3. 电脑重启或关机后，需要重新双击 启动投递.exe。
+
+每个气泡的下面会显示发送方设备（如「iPhone · Safari」「Windows · Chrome」），
+用来区分是谁发的。
+
+目录：
+  dist\lansend.exe   程序（Go 编译，单文件、无运行时依赖）
+  pc-drop\           上传内容与存档（运行时生成）
+  lansend\           Go 源码
+  launcher\          启动投递.exe 的 Go 源码
+  led\               灯带服务（Node + PowerShell 蓝牙桥；灯带按广播名自动识别，地址自动更新到 led\strips.json）
+  mcp\drop-mcp.js    MCP 服务（Node，零依赖）
+  pc-drop-ctl.ps1    控制脚本
+  pc-drop-proxy.js   8088 -> 18088 本机转发
+
+MCP（让 AI 读取 / 发送消息）
+  投递服务启动后，在支持 MCP 的客户端里加一条 stdio 配置（路径改成自己的）：
+
+  {
+    "mcpServers": {
+      "drop": {
+        "command": "C:\\Program Files\\nodejs\\node.exe",
+        "args": ["D:\\Drop\\mcp\\drop-mcp.js"],
+        "env": { "DROP_URL": "http://127.0.0.1:8088" }
+      }
+    }
+  }
+
+  工具：
+    drop_list_messages      读最近消息列表（可按文字/文件过滤）
+    drop_get_message        按编号读单条（文字给全文，文件给下载地址）
+    drop_send_text          发一条文字消息
+    drop_send_file          投递本机文件
+    drop_download_message   把文件消息下载到本机
+    drop_delete_message     删除一条消息（连同文件）
+    drop_led_list_strips    查看三条灯带状态（在线、颜色、亮度、灯效）
+    drop_led_list_effects   列出灯效表（MR Star 62 项 / ELK 29 项）
+    drop_led_set_color      设置颜色（#RRGGBB，可带亮度）
+    drop_led_set_brightness 设置亮度 0-100
+    drop_led_set_effect     给某条灯带设灯效（id 或中文名，null 取消）
+    drop_led_set_speed      设置动画速度 0-100
+    drop_led_power          开灯 / 关灯
+    drop_led_scan           扫描附近灯带，按广播名自动匹配并更新地址
+
+  DROP_URL 默认 http://127.0.0.1:8088，也可以指向 http://127.0.0.1:18088
+  （直连 lansend）或局域网里另一台机器。
