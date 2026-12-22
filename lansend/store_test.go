@@ -14,7 +14,7 @@ func TestStoreAddGetDel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	it := st.Add("aaaa1111", "a.txt", 2, "text", "hi", "u1", "dev")
+	it := st.Add("aaaa1111", "a.txt", 2, "text", "hi", "u1", "dev", "")
 	if err := os.WriteFile(filepath.Join(dir, it.ID), []byte("hi"), 0644); err != nil {
 		t.Fatal(err)
 	}
@@ -74,11 +74,31 @@ func TestNextCodeSkipsTaken(t *testing.T) {
 	}
 }
 
+func TestAddDedupesByCID(t *testing.T) {
+	dir := t.TempDir()
+	st, _ := NewStore(dir)
+	first := st.Add("first001", "a.txt", 2, "text", "hi", "u1", "dev", "cid123")
+	again := st.Add("second01", "b.txt", 2, "text", "hi", "u1", "dev", "cid123")
+	if again.ID != first.ID {
+		t.Fatalf("重复 cid 返回了 %q，想要 %q", again.ID, first.ID)
+	}
+	if len(st.List()) != 1 {
+		t.Fatalf("重复 cid 后条目数 = %d，想要 1", len(st.List()))
+	}
+	if got, ok := st.GetByCID("cid123"); !ok || got.ID != first.ID {
+		t.Fatalf("GetByCID 没找到已有消息")
+	}
+	other := st.Add("third001", "c.txt", 2, "text", "yo", "u1", "dev", "")
+	if other.ID == first.ID || len(st.List()) != 2 {
+		t.Fatalf("空 cid 不应被去重")
+	}
+}
+
 func TestStoreCleanup(t *testing.T) {
 	dir := t.TempDir()
 	st, _ := NewStore(dir)
-	old := st.Add("old00001", "old.txt", 1, "file", "", "", "")
-	fresh := st.Add("new00001", "new.txt", 1, "file", "", "", "")
+	old := st.Add("old00001", "old.txt", 1, "file", "", "", "", "")
+	fresh := st.Add("new00001", "new.txt", 1, "file", "", "", "", "")
 	st.mu.Lock()
 	st.items[0].Time = time.Now().Add(-8 * 24 * time.Hour).Unix()
 	st.mu.Unlock()

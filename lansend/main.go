@@ -32,6 +32,7 @@ type Item struct {
 	Time    int64  `json:"time"`
 	Kind    string `json:"kind"` // file | text
 	Content string `json:"content,omitempty"`
+	CID     string `json:"cid,omitempty"` // 客户端消息 ID，用于离线重试去重
 }
 
 type Store struct {
@@ -100,16 +101,37 @@ func (s *Store) nextCodeLocked() string {
 	return fmt.Sprintf("%06d", n)
 }
 
-func (s *Store) Add(id, name string, size int64, kind, content, uid, dev string) Item {
+func (s *Store) Add(id, name string, size int64, kind, content, uid, dev, cid string) Item {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if cid != "" {
+		for _, it := range s.items {
+			if it.CID == cid {
+				return it
+			}
+		}
+	}
 	it := Item{
 		ID: id, Code: s.nextCodeLocked(), UID: uid, Dev: dev,
-		Name: name, Size: size, Time: time.Now().Unix(), Kind: kind, Content: content,
+		Name: name, Size: size, Time: time.Now().Unix(), Kind: kind, Content: content, CID: cid,
 	}
 	s.items = append(s.items, it)
 	s.save()
 	return it
+}
+
+func (s *Store) GetByCID(cid string) (Item, bool) {
+	if cid == "" {
+		return Item{}, false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, it := range s.items {
+		if it.CID == cid {
+			return it, true
+		}
+	}
+	return Item{}, false
 }
 
 func (s *Store) List() []Item {
@@ -412,6 +434,8 @@ body.has-blur .bub{-webkit-backdrop-filter:blur(var(--bubble-b,0px));backdrop-fi
 .msg .acts button:active,.msg .acts a:active{transform:scale(.94)}
 .msg .acts button:focus-visible,.msg .acts a:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
 .msg .acts a{color:var(--accent)}
+.msg.pending .bub{opacity:.78;border-style:dashed;border-color:color-mix(in srgb,var(--accent) 42%,var(--bubble-me-border))}
+.msg.pending .meta .pend{color:var(--accent);font-weight:650}
 .msg.in{animation:msg-in .45s var(--ux-spring)}
 .msg.me.in{transform-origin:100% 100%;animation:msg-up .55s var(--ux-spring)}
 @keyframes msg-in{from{opacity:0;transform:translateY(14px) scale(.94)}}
@@ -1756,6 +1780,42 @@ function deviceName(){
 }
 const DEVICE = deviceName();
 
+// 离线文字队列：服务器断开时先保存在本机，恢复后按顺序补发
+const QKEY = 'lansend_queue_v1';
+const QMAX = 200, QMAXCHARS = 200000;
+let pendingQueue = loadQueue();
+let lastItems = [];
+let flushingQueue = false;
+function loadQueue(){
+  try{
+    const a = JSON.parse(localStorage.getItem(QKEY) || '[]');
+    if(!Array.isArray(a)) return [];
+    return a.filter(x => x && x.kind === 'text' && typeof x.content === 'string' && x.cid);
+  }catch(e){ return []; }
+}
+function saveQueue(){
+  try{ localStorage.setItem(QKEY, JSON.stringify(pendingQueue)); }
+  catch(e){ toast('待发送队列保存失败', 'err'); }
+}
+function newCID(){
+  try{ if (window.crypto && crypto.randomUUID) return crypto.randomUUID().replace(/-/g,''); }catch(e){}
+  return (Date.now().toString(36) + Math.random().toString(36).slice(2,10) + Math.random().toString(36).slice(2,10)).slice(0,64);
+}
+function queueChars(){ let n = 0; for(const q of pendingQueue) n += q.content.length; return n; }
+function enqueueText(v, cid){
+  if (pendingQueue.length >= QMAX || queueChars() + v.length > QMAXCHARS){
+    toast('待发送消息太多，请先恢复连接', 'err');
+    return false;
+  }
+  pendingQueue.push({cid: cid || newCID(), kind:'text', content:v, uid:UID, dev:DEVICE, createdAt:Date.now()});
+  saveQueue();
+  return true;
+}
+function postText(v, cid){
+  return fetch('/text', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:'text='+encodeURIComponent(v)+'&uid='+encodeURIComponent(UID)+'&dev='+encodeURIComponent(DEVICE)+'&cid='+encodeURIComponent(cid)});
+}
+
 function toast(m, type){ if (window.__dropToast) window.__dropToast(type || 'ok', m); }
 
 txt.addEventListener('keydown', e=>{ if (e.key==='Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); doSend(); } });
@@ -1765,13 +1825,25 @@ async function doSend(){
   txt.value='';
   if (window.__composerReset) window.__composerReset(); else send.disabled=true;
   stickBottom = true;   // 自己发东西时回到最新
+  const cid = newCID();
+  if (netOffline || pendingQueue.length){
+    if (enqueueText(v, cid)){
+      render(lastItems);
+      if (netOffline) setOfflineBanner(); else flushQueue();
+    }
+    return;
+  }
   try {
-    const r = await fetch('/text', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
-      body:'text='+encodeURIComponent(v)+'&uid='+encodeURIComponent(UID)+'&dev='+encodeURIComponent(DEVICE)});
+    const r = await postText(v, cid);
     if (!r.ok) throw new Error('HTTP ' + r.status);
     if (window.__sendFly) window.__sendFly();
     await refresh(true);
-  } catch(e){ toast('发送失败', 'err'); }
+  } catch(e){
+    if (enqueueText(v, cid)){
+      markOffline();
+      render(lastItems);
+    }
+  }
 }
 
 send.onclick = doSend;
@@ -1821,7 +1893,7 @@ function render(items){
   firstMsgRender = false;
   const prevSeen = seenMsgIds, nextSeen = new Set();
   feed.innerHTML = '';
-  if(!items.length){
+  if(!items.length && !pendingQueue.length){
     seenMsgIds = nextSeen;
     feed.replaceChildren(emptyEl); return;
   }
@@ -1878,6 +1950,30 @@ function render(items){
     }
     feed.appendChild(m);
   }
+  for(const q of pendingQueue){
+    const m = el('div','msg text me pending');
+    const bub = el('div','bub');
+    bub.appendChild(el('div','txt', q.content));
+    const meta = el('div','meta');
+    const pend = el('span','pend','待发送');
+    pend.title = '服务器恢复后自动发送';
+    meta.appendChild(pend);
+    bub.appendChild(meta);
+    m.appendChild(bub);
+    const acts = el('div','acts');
+    const c = el('button',null,'取消');
+    c.type = 'button';
+    c.setAttribute('aria-label','取消待发送消息');
+    c.onclick = ()=>{
+      pendingQueue = pendingQueue.filter(x => x.cid !== q.cid);
+      saveQueue();
+      render(lastItems);
+      if (netOffline) setOfflineBanner();
+    };
+    acts.appendChild(c);
+    m.appendChild(acts);
+    feed.appendChild(m);
+  }
   seenMsgIds = nextSeen;
   // 停在底部就跟到底；往上翻着看旧消息时停在原处，不被新消息拽回去
   if (wasBottom) feed.scrollTop = feed.scrollHeight;
@@ -1908,7 +2004,7 @@ async function copy(text, btn){
   btn.__copyT = setTimeout(()=>{ if (btn.isConnected) btn.classList.remove('is-copied'); }, 1600);
 }
 
-let netOffline = false, netBackTimer = 0;
+let netOffline = false, netBackTimer = 0, lastOffSub = '';
 function netBanner(state, title, sub){
   const w = document.getElementById('offWrap');
   if (!w) return;
@@ -1918,31 +2014,77 @@ function netBanner(state, title, sub){
   w.querySelector('.u091-bt b').textContent = title || '';
   w.querySelector('.u091-bt small').textContent = sub || '';
 }
+function setOfflineBanner(){
+  const sub = pendingQueue.length ? ('已保存 ' + pendingQueue.length + ' 条，恢复后自动发送') : '正在重试…';
+  if (sub !== lastOffSub){
+    lastOffSub = sub;
+    netBanner('off','连接断开', sub);
+  }
+}
+function markOffline(){
+  stat.textContent = '';
+  if (!netOffline){
+    netOffline = true;
+    clearTimeout(netBackTimer); netBackTimer = 0;
+    lastOffSub = '';
+  }
+  setOfflineBanner();
+}
+function showBack(title, sub){
+  netBanner('back', title || '已重新连接', sub || '连接已恢复');
+  clearTimeout(netBackTimer); netBackTimer = 0;
+  if (!pendingQueue.length){
+    netBackTimer = setTimeout(()=>{ netBanner(''); netBackTimer = 0; }, 1400);
+  }
+}
+async function flushQueue(){
+  if (flushingQueue || !pendingQueue.length || netOffline) return;
+  flushingQueue = true;
+  try {
+    while (pendingQueue.length && !netOffline){
+      const q = pendingQueue[0];
+      try {
+        const r = await postText(q.content, q.cid);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+      } catch(e){
+        markOffline();
+        break;
+      }
+      pendingQueue.shift();
+      saveQueue();
+      if (pendingQueue.length) showBack('正在发送', pendingQueue.length + ' 条待发送');
+      render(lastItems);
+    }
+    if (!pendingQueue.length){
+      showBack('已重新连接', '连接已恢复');
+      await refresh(true);
+    } else if (!netOffline){
+      await refresh(true);
+    }
+  } finally { flushingQueue = false; }
+}
 async function refresh(force){
   try{
     const r = await fetch('/api/items', {cache:'no-store'});
     const j = await r.json();
+    lastItems = j.items || [];
     if (window.__bgReady && j.bg) bgAdopt(j.bg);
     const s = JSON.stringify(j.items);
     if (stat.textContent !== '上传中…') stat.textContent = '';
     if (netOffline){
       netOffline = false;
-      netBanner('back','已重新连接','连接已恢复');
-      clearTimeout(netBackTimer);
-      netBackTimer = setTimeout(()=>{ netBanner(''); netBackTimer = 0; }, 1400);
+      lastOffSub = '';
+      showBack('已重新连接', pendingQueue.length ? ('正在发送 ' + pendingQueue.length + ' 条') : '连接已恢复');
     }
     foot.textContent = '已用 '+j.used+' · 剩余 '+j.free+(j.days > 0 ? (' · 超过 '+j.days+' 天自动清理') : ' · 不自动清理');
     if(force || s !== lastJSON){
       lastJSON = s;
       render(j.items);
     }
+    if (pendingQueue.length && !flushingQueue) flushQueue();
   }catch(e){
-    stat.textContent = '';
-    if (!netOffline){
-      netOffline = true;
-      clearTimeout(netBackTimer); netBackTimer = 0;
-      netBanner('off','连接断开','正在重试…');
-    }
+    markOffline();
+    if (pendingQueue.length && !feed.querySelector('.msg.pending')) render(lastItems);
   }
 }
 
@@ -4166,7 +4308,7 @@ func main() {
 			return
 		}
 		for _, f := range pending {
-			st.Add(f.id, f.name, f.size, "file", "", uid, dev)
+			st.Add(f.id, f.name, f.size, "file", "", uid, dev, "")
 			log.Printf("文件 %s (%s)", f.name, humanSize(f.size))
 		}
 		http.Redirect(w, r, "/", 303)
@@ -4185,15 +4327,25 @@ func main() {
 		txt := strings.TrimSpace(r.FormValue("text"))
 		uid := cleanUID(r.FormValue("uid"))
 		dev := cleanLabel(r.FormValue("dev"))
+		cid := cleanUID(r.FormValue("cid"))
 		if txt != "" {
+			if _, ok := st.GetByCID(cid); ok {
+				http.Redirect(w, r, "/", 303)
+				return
+			}
 			id := randHex(8)
 			// 先写正文文件，成功后再入库：反过来的话磁盘满时会留下一条打不开的幽灵消息
 			if err := os.WriteFile(filepath.Join(*dir, id), []byte(txt), 0644); err != nil {
 				http.Error(w, "保存失败: "+err.Error(), 500)
 				return
 			}
-			st.Add(id, "文字-"+time.Now().Format("150405")+".txt", int64(len(txt)), "text", txt, uid, dev)
-			log.Printf("文字 %d 字节", len(txt))
+			it := st.Add(id, "文字-"+time.Now().Format("150405")+".txt", int64(len(txt)), "text", txt, uid, dev, cid)
+			if it.ID != id {
+				// 并发重试时另一条请求已经先入库，删掉本次多写的正文文件
+				os.Remove(filepath.Join(*dir, id))
+			} else {
+				log.Printf("文字 %d 字节", len(txt))
+			}
 		}
 		http.Redirect(w, r, "/", 303)
 	})
