@@ -791,8 +791,9 @@ body.has-bg #foot{color:#cfc7b4;text-shadow:0 1px 2px rgba(0,0,0,.75)}
 .msg button.u008-btn.is-copied{background:var(--ux-mint);color:var(--ux-accent-ink)}
 
 /* Lucian #436 Delete confirmation · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#436 */
-.u436.lx-del{position:fixed;inset:0;width:auto;height:auto;z-index:25;display:none;place-items:center;padding:16px;background:rgba(0,0,0,.62)}
+.u436.lx-del{position:fixed;inset:0;width:auto;height:auto;z-index:25;display:none;place-items:center;padding:16px;background:rgba(0,0,0,.62);transition:background-color .26s var(--ux-ease)}
 .u436.lx-del.on{display:grid}
+.u436.lx-del.is-gone{background-color:rgba(0,0,0,0);pointer-events:none}
 .u436 .u436-d{width:296px;max-width:100%;padding:22px 22px 20px;border-radius:20px;background:var(--ux-surface-2);box-shadow:0 0 0 1px var(--ux-line-2),0 28px 56px -24px var(--ux-shadow-strong),0 4px 12px -4px var(--ux-shadow);outline:none;transition:transform .55s cubic-bezier(.3,1.45,.5,1),opacity .3s var(--ux-ease)}
 .u436.is-gone .u436-d{transform:translateY(10px) scale(.92);opacity:0;transition:transform .32s cubic-bezier(.5,0,.75,0),opacity .26s var(--ux-ease)}
 .u436.is-pre .u436-d{transform:translateY(14px) scale(.9);opacity:0;transition:none}
@@ -1684,7 +1685,7 @@ body.has-bg .u452.lx-composer .u452-box{background:color-mix(in srgb,var(--ux-su
       var t = trigger;
       trigger = null; confirmFn = null;
       if (t && t.isConnected) setTimeout(function () { if (t.isConnected) t.focus({ preventScroll: true }); }, 50);
-    }, rm ? 300 : 900);
+    }, rm ? 20 : 340);
   }
   function cancel() {
     if (busy || !isOpen) return;
