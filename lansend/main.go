@@ -215,14 +215,17 @@ type bgSettings struct {
 	Scrim      int    `json:"scrim"`
 	BubbleA    int    `json:"bubbleA"`    // 气泡不透明度 0-100
 	BubbleB    int    `json:"bubbleB"`    // 气泡模糊 0-20
+	HeaderA    int    `json:"headerA"`    // 顶栏底色深浅 10-100
+	ComposerA  int    `json:"composerA"`  // 输入框底色深浅 10-100
 	EdgeBlur   int    `json:"edgeBlur"`   // 两侧模糊 0-40
+	Snow       int    `json:"snow"`       // 下雪密度 0-100，0 关闭
 	Theme      string `json:"theme"`      // auto | amber | sky | moss | violet | rose | custom
 	ThemeColor string `json:"themeColor"` // 自选主题色 #rrggbb
 }
 
 func defaultBG() bgSettings {
 	return bgSettings{Type: "preset", Value: "warm", Kind: "image", Fit: "auto", Scrim: 40,
-		BubbleA: 62, EdgeBlur: 18, Theme: "auto", ThemeColor: "#d8a24a"}
+		BubbleA: 62, HeaderA: 74, ComposerA: 78, EdgeBlur: 18, Snow: 50, Theme: "auto", ThemeColor: "#d8a24a"}
 }
 
 var (
@@ -302,7 +305,18 @@ func sanitizeBG(s bgSettings) bgSettings {
 	s.Scrim = clampInt(s.Scrim, 0, 85)
 	s.BubbleA = clampInt(s.BubbleA, 0, 100)
 	s.BubbleB = clampInt(s.BubbleB, 0, 20)
+	if s.HeaderA == 0 {
+		s.HeaderA = 74
+	} else {
+		s.HeaderA = clampInt(s.HeaderA, 10, 100)
+	}
+	if s.ComposerA == 0 {
+		s.ComposerA = 78
+	} else {
+		s.ComposerA = clampInt(s.ComposerA, 10, 100)
+	}
 	s.EdgeBlur = clampInt(s.EdgeBlur, 0, 40)
+	s.Snow = clampInt(s.Snow, 0, 100)
 	switch s.Theme {
 	case "auto", "amber", "sky", "moss", "violet", "rose", "custom":
 	default:
@@ -377,10 +391,10 @@ body{margin:0;position:fixed;inset:0;background:#0e0d0a;color:#eee7d7;font:15px/
 /* 手机上万一还有几像素没贴合，让露出的底色和页面一致，看不出断层 */
 @media (max-width:760px){ body{background:var(--surface)} }
 header{position:absolute;top:10px;left:12px;right:12px;z-index:12;display:flex;align-items:center;gap:9px;margin:0;padding:7px 8px 7px 10px;border:0;border-radius:20px;
-  background:color-mix(in srgb,var(--ux-surface) 74%,transparent);
+  background:color-mix(in srgb,var(--ux-surface) var(--header-a,74%),transparent);
   -webkit-backdrop-filter:blur(18px) saturate(1.15);backdrop-filter:blur(18px) saturate(1.15);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 1px rgba(238,231,215,.10),0 1px 2px rgba(0,0,0,.25),0 14px 30px -22px rgba(0,0,0,.65)}
-body.has-bg header{background:color-mix(in srgb,var(--ux-surface) 62%,transparent);
+body.has-bg header{background:color-mix(in srgb,var(--ux-surface) var(--header-bg-a,62%),transparent);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 0 0 1px rgba(238,231,215,.16),0 1px 2px rgba(0,0,0,.25),0 14px 30px -22px rgba(0,0,0,.65)}
 header b{font-size:16px;font-weight:800;letter-spacing:-.03em}
 .brand-mark{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;flex:none;
@@ -459,6 +473,9 @@ body.has-blur .bub{-webkit-backdrop-filter:blur(var(--bubble-b,0px));backdrop-fi
 #bg .bgimg{position:absolute;inset:-3%;background-repeat:no-repeat;background-position:center;background-size:cover}
 #bg .bgvid{position:absolute;left:-3%;top:-3%;width:106%;height:106%;object-fit:cover}
 #bg .bgveil{position:absolute;inset:0}
+/* 下雪：后层在内容后面、透过玻璃顶栏/输入框能看到；前层是少量虚化光斑 */
+#snowBack{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none}
+#snowFront{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:15;pointer-events:none}
 body.has-bg #app{background:rgba(21,20,15,var(--app-veil,.48))}
 body.has-bg #foot{color:#cfc7b4;text-shadow:0 1px 2px rgba(0,0,0,.75)}
 #stat{font-size:11px;font-weight:650;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);
@@ -480,7 +497,9 @@ body.has-bg #foot{color:#cfc7b4;text-shadow:0 1px 2px rgba(0,0,0,.75)}
 #ledBtn:active,#bgBtn:active{transform:scale(.95)}
 #ledBtn:focus-visible,#bgBtn:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
 #ledBtn{margin-left:auto}
-@media (prefers-reduced-motion:reduce){#ledBtn::after,#bgBtn::after{display:none}}
+#bgBtn svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .6s cubic-bezier(.3,1.4,.5,1)}
+#bgBtn[aria-expanded="true"] svg{transform:rotate(90deg)}
+@media (prefers-reduced-motion:reduce){#ledBtn::after,#bgBtn::after{display:none}#bgBtn svg{transition:none}}
 #bgPanel{position:fixed;inset:0;background:transparent;display:none;padding:0;z-index:21}
 #bgPanel.on{display:block}
 #bgClose{margin-left:auto;align-self:center;background:none;border:0;color:var(--ux-ink-3);width:32px;height:32px;
@@ -497,6 +516,8 @@ body.has-bg #foot{color:#cfc7b4;text-shadow:0 1px 2px rgba(0,0,0,.75)}
 .pick{aspect-ratio:1;border-radius:10px;overflow:hidden;border:2px solid transparent;background:#232118;
   cursor:pointer;position:relative;padding:0;z-index:1}
 .pick img,.pick video{width:100%;height:100%;object-fit:cover;display:block}
+.pick .pick-ph{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,#2c2a21,#17160f);color:#e6dfcd;font-size:18px;text-shadow:0 1px 3px #000}
+.pick-grid.is-wait img,.pick-grid.is-wait .pick-ph,.pick-grid.is-wait .vd{visibility:hidden}
 .pick .vd{position:absolute;right:5px;bottom:4px;font-size:12px;color:#fff;text-shadow:0 1px 3px #000}
 .th-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
 .th{background:#232118;border:1px solid #3b382d;border-radius:8px;padding:7px 4px;color:#cfc7b4;font-size:11px;
@@ -689,6 +710,8 @@ body.has-bg #foot{color:#cfc7b4;text-shadow:0 1px 2px rgba(0,0,0,.75)}
 .u336.lx-sheet{position:fixed;inset:0;width:auto;height:auto;max-width:none;border-radius:0;background:transparent;box-shadow:none;overflow:hidden;--p:1}
 .u336.lx-sheet .u336-dim{position:absolute;inset:0;background:#000;opacity:calc(.35 + .35 * var(--p));pointer-events:none;transition:opacity .2s}
 .u336.lx-sheet .u336-sh{position:absolute;left:0;right:0;bottom:0;margin:0 auto;width:100%;max-width:420px;height:92vh;border-radius:26px 26px 0 0;background:var(--ux-surface);box-shadow:0 -8px 30px -10px rgba(0,0,0,.35),0 0 0 1px var(--ux-line);will-change:transform;display:flex;flex-direction:column;overflow:hidden}
+.u336.lx-sheet.is-anim .u336-sh{transition:transform .45s cubic-bezier(.3,1.1,.4,1);pointer-events:none}
+.u336.lx-sheet.is-anim .u336-dim{opacity:var(--dim-o,.35);transition:opacity .3s var(--ux-ease)}
 .u336.lx-sheet .u336-hd{position:relative;flex:none;padding:22px 16px 10px 20px;display:flex;align-items:baseline;gap:8px;touch-action:none;cursor:grab;user-select:none}
 .u336.lx-sheet .u336-hd:active{cursor:grabbing}
 .u336.lx-sheet .u336-hd b{font-size:19px;font-weight:880;letter-spacing:-.03em;color:var(--ux-ink)}
@@ -850,8 +873,8 @@ body.has-bg #foot{color:#cfc7b4;text-shadow:0 1px 2px rgba(0,0,0,.75)}
 
 /* Lucian #452 AI prompt box · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#452 */
 .u452.lx-composer{position:relative;width:100%;height:auto;display:block;padding:0}
-.u452.lx-composer .u452-box{position:relative;width:100%;padding:12px 10px 8px 14px;border-radius:24px;background:color-mix(in srgb,var(--ux-surface) 78%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.12);backdrop-filter:blur(16px) saturate(1.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 0 0 1px var(--ux-line-2),0 18px 38px -22px var(--ux-shadow-strong),0 2px 6px -3px var(--ux-shadow);cursor:text;transition:box-shadow .25s var(--ux-ease)}
-body.has-bg .u452.lx-composer .u452-box{background:color-mix(in srgb,var(--ux-surface) 66%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px rgba(238,231,215,.16),0 18px 38px -22px var(--ux-shadow-strong),0 2px 6px -3px var(--ux-shadow)}
+.u452.lx-composer .u452-box{position:relative;width:100%;padding:12px 10px 8px 14px;border-radius:24px;background:color-mix(in srgb,var(--ux-surface) var(--composer-a,78%),transparent);-webkit-backdrop-filter:blur(16px) saturate(1.12);backdrop-filter:blur(16px) saturate(1.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 0 0 1px var(--ux-line-2),0 18px 38px -22px var(--ux-shadow-strong),0 2px 6px -3px var(--ux-shadow);cursor:text;transition:box-shadow .25s var(--ux-ease)}
+body.has-bg .u452.lx-composer .u452-box{background:color-mix(in srgb,var(--ux-surface) var(--composer-bg-a,66%),transparent);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px rgba(238,231,215,.16),0 18px 38px -22px var(--ux-shadow-strong),0 2px 6px -3px var(--ux-shadow)}
 .u452.lx-composer .u452-box:focus-within{box-shadow:0 0 0 1px color-mix(in srgb,var(--ux-ink) 30%,transparent),0 18px 38px -22px var(--ux-shadow-strong),0 2px 6px -3px var(--ux-shadow)}
 .u452.lx-composer .u452-ta{display:block;width:100%;height:24px;margin:0;padding:0 6px 0 0;border:0;resize:none;background:none;outline:none;font-size:15px;line-height:24px;letter-spacing:-.01em;color:var(--ux-ink);overflow-y:hidden;scrollbar-width:none;word-break:break-word;overflow-wrap:anywhere;transition:height .34s cubic-bezier(.3,1.25,.5,1)}
 .u452.lx-composer .u452-ta::-webkit-scrollbar{display:none}
@@ -871,6 +894,7 @@ body.has-bg .u452.lx-composer .u452-box{background:color-mix(in srgb,var(--ux-su
 <div id="bg"></div>
 
 <div id="app">
+<canvas id="snowBack" aria-hidden="true"></canvas>
 <!-- Lucian UX/UI Prompt #001 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#001 -->
 <!-- Lucian UX/UI Prompt #412 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#412 -->
 <!-- Lucian UX/UI Prompt #119 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#119 -->
@@ -879,7 +903,7 @@ body.has-bg .u452.lx-composer .u452-box{background:color-mix(in srgb,var(--ux-su
   <b>Drop</b>
   <span id="stat"></span>
   <a id="ledBtn" href="/led" title="灯带控制">灯带</a>
-  <button id="bgBtn" title="更换背景">背景</button>
+  <button id="bgBtn" title="打开设置" aria-label="打开设置" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.98 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.98a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6h.02A1.7 1.7 0 0 0 10.02 3.04V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.02a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1.03z"/></svg>设置</button>
 </header>
 
 <!-- Lucian UX/UI Prompt #091 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#091 -->
@@ -1008,6 +1032,7 @@ body.has-bg .u452.lx-composer .u452-box{background:color-mix(in srgb,var(--ux-su
 })();
 </script>
 </div>
+<canvas id="snowFront" aria-hidden="true"></canvas>
 
 <!-- Lucian UX/UI Prompt #005 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#005 -->
 <div class="ux u005" id="sendFx" aria-hidden="true">
@@ -1336,11 +1361,11 @@ body.has-bg .u452.lx-composer .u452-box{background:color-mix(in srgb,var(--ux-su
 <!-- Lucian UX/UI Prompt #336 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#336 -->
 <div id="bgPanel" class="ux u336 lx-sheet" aria-hidden="true">
   <div class="u336-dim"></div>
-  <section class="u336-sh" id="bgSheet" aria-label="背景设置">
+  <section class="u336-sh" id="bgSheet" aria-label="设置">
     <div class="u336-hd" id="bgHead">
-      <button class="u336-gr" id="bgGrip" type="button" aria-label="调整背景面板高度"></button>
-      <b>背景</b>
-      <span>设置</span>
+      <button class="u336-gr" id="bgGrip" type="button" aria-label="调整设置面板高度"></button>
+      <b>设置</b>
+      <span>背景与外观</span>
       <button id="bgClose" title="关闭" aria-label="关闭">✕</button>
     </div>
     <div id="bgBody"></div>
@@ -1362,7 +1387,7 @@ body.has-bg .u452.lx-composer .u452-box{background:color-mix(in srgb,var(--ux-su
 (function () {
   var root = document.getElementById('bgPanel');
   if (!root) return;
-  var sh = root.querySelector('.u336-sh'), hd = root.querySelector('.u336-hd'), gr = root.querySelector('.u336-gr');
+  var sh = root.querySelector('.u336-sh'), hd = root.querySelector('.u336-hd'), gr = root.querySelector('.u336-gr'), dim = root.querySelector('.u336-dim');
   var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var NAMES = ['收起', '半屏', '全屏'];
   var DET = [0, 0, 0];
@@ -1379,7 +1404,7 @@ body.has-bg .u452.lx-composer .u452-box{background:color-mix(in srgb,var(--ux-su
     sh.style.transform = 'translateY(' + y.toFixed(1) + 'px)';
     root.style.setProperty('--p', Math.max(0, Math.min(1, (DET[2] - y) / ((DET[2] - DET[1]) || 1))).toFixed(3));
   }
-  function label() { gr.setAttribute('aria-label', '调整背景面板高度，当前' + NAMES[det]); }
+  function label() { gr.setAttribute('aria-label', '调整设置面板高度，当前' + NAMES[det]); }
   function step(now) {
     raf = 0;
     if (!root.isConnected || !open) return;
@@ -1430,10 +1455,76 @@ body.has-bg .u452.lx-composer .u452-box{background:color-mix(in srgb,var(--ux-su
     if (e.key === 'ArrowUp') { e.preventDefault(); snap(det + 1); }
     if (e.key === 'ArrowDown') { e.preventDefault(); snap(det - 1); }
   });
+  var animTimer = 0;
+  // 首次打开时面板刚从 display:none 出现，先摆到收起位置画一帧，下一帧再升起，transition 才会生效
+  function prepare() {
+    clearTimeout(animTimer); animTimer = 0;
+    calc();
+    root.style.setProperty('--dim-o', '0');
+    dim.style.transition = 'none';
+    dim.style.opacity = '0';
+    y = DET[0] + 64;
+    paint();
+  }
+  function openSheet(done) {
+    open = true;
+    calc();
+    det = 2; target = DET[2]; label();
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    vy = 0;
+    clearTimeout(animTimer); animTimer = 0;
+    root.classList.remove('is-closing');
+    dim.style.opacity = '';
+    dim.style.transition = '';
+    if (rm) {
+      root.classList.remove('is-anim', 'is-opening');
+      y = target; paint();
+      if (done) done();
+      return;
+    }
+    root.style.setProperty('--dim-o', '0');
+    y = DET[0] + 64;
+    root.classList.add('is-anim', 'is-opening');
+    paint();
+    void sh.offsetWidth;
+    root.style.setProperty('--dim-o', '0.35');
+    y = target;
+    paint();
+    animTimer = setTimeout(function () {
+      animTimer = 0;
+      root.classList.remove('is-anim', 'is-opening');
+      if (open) { y = target; vy = 0; paint(); }
+      if (done) done();
+    }, 470);
+  }
+  function closeSheet(done) {
+    if (!open && !root.classList.contains('is-opening')) { if (done) done(); return; }
+    open = false;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    vy = 0;
+    clearTimeout(animTimer); animTimer = 0;
+    root.classList.remove('is-opening');
+    if (rm) {
+      root.classList.remove('is-anim', 'is-closing');
+      if (done) done();
+      return;
+    }
+    root.style.setProperty('--dim-o', '0');
+    root.classList.add('is-anim', 'is-closing');
+    y = DET[0] + 64; target = y;
+    paint();
+    animTimer = setTimeout(function () {
+      animTimer = 0;
+      root.classList.remove('is-anim', 'is-closing');
+      root.style.removeProperty('--dim-o');
+      if (done) done();
+    }, 470);
+  }
   window.addEventListener('resize', function () { if (!open) return; calc(); snap(det, true); });
   window.__bgSheet = {
-    open: function () { open = true; calc(); det = 2; snap(2, true); },
-    close: function () { open = false; if (raf) { cancelAnimationFrame(raf); raf = 0; } },
+    open: openSheet,
+    prepare: prepare,
+    close: closeSheet,
     recalc: function () { calc(); snap(det, true); }
   };
   calc(); paint(); label();
@@ -1736,6 +1827,197 @@ body.has-bg .u452.lx-composer .u452-box{background:color-mix(in srgb,var(--ux-su
     root.classList.remove('is-pre');
     d.focus({ preventScroll: true });
   };
+})();
+</script>
+<script>
+// 下雪：后层在内容后面、透过玻璃顶栏/输入框能看到；前层是少量虚化光斑
+(function () {
+  var back = document.getElementById('snowBack');
+  var front = document.getElementById('snowFront');
+  if (!back || !front) return;
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var reduce = !!(mq && mq.matches);
+  var level = 0, running = false, raf = 0, last = 0, resizeTimer = 0;
+  var W = 0, H = 0, FW = 0, FH = 0, dpr = 1;
+  var bctx = back.getContext('2d'), fctx = front.getContext('2d');
+  var flakes = [], alphaK = 1, sprites = null;
+
+  function makeSprite(size, stops) {
+    var c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    var x = c.getContext('2d');
+    var g = x.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    for (var i = 0; i < stops.length; i++) g.addColorStop(stops[i][0], stops[i][1]);
+    x.fillStyle = g;
+    x.fillRect(0, 0, size, size);
+    return c;
+  }
+  function ensureSprites() {
+    if (sprites) return;
+    sprites = {
+      dot: makeSprite(16, [[0, 'rgba(240,246,255,1)'], [0.35, 'rgba(236,244,255,.9)'], [0.7, 'rgba(230,240,255,.25)'], [1, 'rgba(230,240,255,0)']]),
+      soft: makeSprite(32, [[0, 'rgba(240,246,255,.9)'], [0.4, 'rgba(236,244,255,.45)'], [0.75, 'rgba(230,240,255,.12)'], [1, 'rgba(230,240,255,0)']]),
+      bokeh: makeSprite(64, [[0, 'rgba(238,245,255,.55)'], [0.45, 'rgba(232,241,255,.3)'], [0.8, 'rgba(228,238,255,.08)'], [1, 'rgba(228,238,255,0)']])
+    };
+  }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function maxCounts() {
+    var bw = back.clientWidth || W || 760;
+    var fw = window.innerWidth || FW || 760;
+    return {
+      back: Math.max(16, Math.min(90, Math.round(bw * 0.11))),
+      front: Math.max(3, Math.min(12, Math.round(fw * 0.01)))
+    };
+  }
+  function targetCounts() {
+    var m = maxCounts(), k = Math.max(0, Math.min(100, level)) / 100;
+    return { back: Math.round(m.back * k), front: Math.round(m.front * k) };
+  }
+  function makeFlake(layer) {
+    if (layer === 'front') {
+      return {
+        layer: 'front',
+        x: rnd(0, FW || window.innerWidth || 760),
+        y: rnd(0, FH || window.innerHeight || 600),
+        r: rnd(4, 11), a: rnd(0.07, 0.20), vy: rnd(38, 76), vx: rnd(-6, 6),
+        sw: rnd(14, 34), fr: rnd(0.25, 0.7), ph: rnd(0, Math.PI * 2), sp: 'bokeh'
+      };
+    }
+    var big = Math.random() < 0.35;
+    return {
+      layer: 'back',
+      x: rnd(0, W || back.clientWidth || 760),
+      y: rnd(0, H || window.innerHeight || 600),
+      r: big ? rnd(1.8, 3.2) : rnd(0.8, 1.9),
+      a: big ? rnd(0.22, 0.5) : rnd(0.38, 0.8),
+      vy: big ? rnd(24, 46) : rnd(14, 34), vx: rnd(-4, 4),
+      sw: rnd(6, 20), fr: rnd(0.4, 1.1), ph: rnd(0, Math.PI * 2),
+      sp: big ? 'soft' : 'dot'
+    };
+  }
+  function syncCounts() {
+    if (!sprites || reduce || level <= 0) return;
+    var t = targetCounts(), nb = 0, nf = 0, i;
+    for (i = 0; i < flakes.length; i++) {
+      if (flakes[i].layer === 'front') nf++; else nb++;
+    }
+    for (i = nb; i < t.back; i++) flakes.push(makeFlake('back'));
+    for (i = nf; i < t.front; i++) flakes.push(makeFlake('front'));
+    var keep = [], db = Math.max(0, nb - t.back), df = Math.max(0, nf - t.front);
+    for (i = 0; i < flakes.length; i++) {
+      var f = flakes[i];
+      if (f.layer === 'back' && db > 0) { db--; continue; }
+      if (f.layer === 'front' && df > 0) { df--; continue; }
+      keep.push(f);
+    }
+    flakes = keep;
+    alphaK = 0.55 + 0.45 * (level / 100);
+  }
+  function sizeCanvas(cv, w, h) {
+    cv.width = Math.max(1, Math.round(w * dpr));
+    cv.height = Math.max(1, Math.round(h * dpr));
+  }
+  function resize() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = Math.max(1, back.clientWidth || 1);
+    H = Math.max(1, back.clientHeight || window.innerHeight || 1);
+    FW = Math.max(1, window.innerWidth || W);
+    FH = Math.max(1, window.innerHeight || H);
+    sizeCanvas(back, W, H);
+    sizeCanvas(front, FW, FH);
+    bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    flakes = [];
+    if (level > 0 && !reduce) { ensureSprites(); syncCounts(); }
+  }
+  function clearAll() {
+    bctx.setTransform(1, 0, 0, 1, 0, 0);
+    fctx.setTransform(1, 0, 0, 1, 0, 0);
+    bctx.clearRect(0, 0, back.width, back.height);
+    fctx.clearRect(0, 0, front.width, front.height);
+    bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function draw(t, dt) {
+    bctx.clearRect(0, 0, W, H);
+    fctx.clearRect(0, 0, FW, FH);
+    var wind = Math.sin(t * 0.00025) * 6 + Math.sin(t * 0.0007 + 1.3) * 3;
+    for (var i = 0; i < flakes.length; i++) {
+      var f = flakes[i];
+      var sway = Math.sin(t * 0.001 * f.fr + f.ph) * f.sw;
+      f.x += (f.vx + wind * (f.layer === 'front' ? 1.6 : 1) + sway) * dt;
+      f.y += f.vy * dt;
+      var w = f.layer === 'front' ? FW : W, h = f.layer === 'front' ? FH : H;
+      if (f.y - f.r * 4 > h + 8) { f.y = -f.r * 4 - Math.random() * 40; f.x = rnd(0, w); }
+      if (f.x < -f.r * 4 - 8) f.x = w + f.r * 4 + 8;
+      if (f.x > w + f.r * 4 + 8) f.x = -f.r * 4 - 8;
+      var sp = sprites[f.sp];
+      var size = f.r * (f.sp === 'bokeh' ? 5 : (f.sp === 'soft' ? 4.4 : 5.2));
+      var ctx = f.layer === 'front' ? fctx : bctx;
+      ctx.globalAlpha = f.a * alphaK;
+      ctx.drawImage(sp, f.x - size / 2, f.y - size / 2, size, size);
+    }
+    bctx.globalAlpha = 1;
+    fctx.globalAlpha = 1;
+  }
+  function tick(now) {
+    raf = 0;
+    if (!running) return;
+    var dt = last ? Math.min(0.05, Math.max(0, (now - last) / 1000)) : 0;
+    last = now;
+    draw(now, dt);
+    raf = requestAnimationFrame(tick);
+  }
+  function start() {
+    if (running || reduce || level <= 0 || document.hidden) return;
+    ensureSprites();
+    if (!W) resize();
+    running = true;
+    last = 0;
+    if (!raf) raf = requestAnimationFrame(tick);
+  }
+  function stop() {
+    running = false;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    clearAll();
+  }
+  window.__snowApply = function (v) {
+    level = Math.max(0, Math.min(100, Number(v) || 0));
+    if (reduce || level <= 0) { stop(); return; }
+    ensureSprites();
+    if (!W) resize(); else syncCounts();
+    if (document.hidden) {
+      running = false;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      clearAll();
+      return;
+    }
+    start();
+  };
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      resize();
+      if (level > 0 && !reduce) { if (document.hidden) clearAll(); else start(); }
+    }, 150);
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      running = false;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    } else if (level > 0 && !reduce) {
+      start();
+    }
+  });
+  if (mq) {
+    var onMq = function () {
+      reduce = mq.matches;
+      if (reduce) stop();
+      else if (level > 0) window.__snowApply(level);
+    };
+    if (mq.addEventListener) mq.addEventListener('change', onMq);
+    else if (mq.addListener) mq.addListener(onMq);
+  }
 })();
 </script>
 <script>
@@ -2111,14 +2393,14 @@ const BG_PRESETS = [
 const BG_IMG = ['jpg','jpeg','png','gif','webp','avif','bmp'];
 const BG_VID = ['mp4','webm','ogv','mov'];
 
-const BG_DEFAULT = {type:'preset', value:'warm', kind:'image', fit:'auto', blur:0, scrim:40, bubbleA:62, bubbleB:0, edgeBlur:18, theme:'auto', themeColor:'#d8a24a'};
+const BG_DEFAULT = {type:'preset', value:'warm', kind:'image', fit:'auto', blur:0, scrim:40, bubbleA:62, bubbleB:0, headerA:74, composerA:78, edgeBlur:18, snow:50, theme:'auto', themeColor:'#d8a24a'};
 let bg = Object.assign({}, BG_DEFAULT);
 try { const raw = localStorage.getItem('lansend_bg'); if (raw) Object.assign(bg, JSON.parse(raw)); } catch(e){}
 let bgVideo = null, bgImage = null, bgVeil = null;
 let bgPushTimer = null, bgPushing = false, bgIgnoreUntil = 0, bgSaveTimer = 0;
 const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-function bgKey(o){ return [o.type, o.value, o.kind, o.fit, o.blur, o.scrim, o.bubbleA, o.bubbleB, o.edgeBlur, o.theme, o.themeColor].join('|'); }
+function bgKey(o){ return [o.type, o.value, o.kind, o.fit, o.blur, o.scrim, o.bubbleA, o.bubbleB, o.headerA, o.composerA, o.edgeBlur, o.snow, o.theme, o.themeColor].join('|'); }
 function bgCache(){ try { localStorage.setItem('lansend_bg', JSON.stringify(bg)); } catch(e){} }
 
 // 背景是全局设置：改动推给服务器，别的设备下一次轮询就跟上了
@@ -2141,6 +2423,13 @@ function bgBubbles(){
   document.body.style.setProperty('--bubble-a', (a / 100).toFixed(2));
   document.body.style.setProperty('--bubble-b', b + 'px');
   document.body.classList.toggle('has-blur', b > 0);
+  const ha = Math.max(10, Math.min(100, Number(bg.headerA) || 74));
+  const ca = Math.max(10, Math.min(100, Number(bg.composerA) || 78));
+  document.body.style.setProperty('--header-a', ha + '%');
+  document.body.style.setProperty('--header-bg-a', Math.max(0, ha - 12) + '%');
+  document.body.style.setProperty('--composer-a', ca + '%');
+  document.body.style.setProperty('--composer-bg-a', Math.max(0, ca - 12) + '%');
+  if (window.__snowApply) window.__snowApply(Number(bg.snow) || 0);
 }
 
 function bgSave(){ bgCache(); bgBubbles(); bgPush(); }
@@ -2332,12 +2621,110 @@ window.__onSliderInput = function(key, v){
   bgSaveTimer = setTimeout(() => { bgSave(); }, 150);
 };
 
-async function openBG(){
-  bgPanel.classList.add('on');
-  bgPanel.setAttribute('aria-hidden','false');
-  if (window.__bgSheet) window.__bgSheet.open();
+let bgClosing = false;
+let bgBuilt = false, bgPickGrid = null, bgPickNote = null, bgPickSig = '', bgPickSeq = 0, bgSyncedKey = '';
+const bgPosters = new Map(), bgPosterWait = new Map();
+
+function bgPanelKey(){
+  return bgKey(bg) + '|' + window.innerWidth + 'x' + window.innerHeight;
+}
+function bgSyncPanelNow(force){
+  const k = bgPanelKey();
+  if (!force && k === bgSyncedKey) return;
+  if (window.__bgSyncPanel) window.__bgSyncPanel();
+  markBG();
+  bgSyncedKey = k;
+}
+
+// 视频缩略图用离屏 video 取一帧缓存成静态图片，面板里只放 img，重开/拖动时不会重新解码视频
+function bgPosterLoad(it, cb){
+  const cached = bgPosters.get(it.id);
+  if (cached){ cb(cached); return; }
+  let arr = bgPosterWait.get(it.id);
+  if (arr){ arr.push(cb); return; }
+  arr = [cb];
+  bgPosterWait.set(it.id, arr);
+  const v = document.createElement('video');
+  v.muted = true; v.defaultMuted = true; v.setAttribute('muted',''); v.setAttribute('playsinline','');
+  v.preload = 'auto';
+  v.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none';
+  document.body.appendChild(v);
+  let done = false, timer = 0;
+  function finish(url){
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    bgPosterWait.delete(it.id);
+    if (url) bgPosters.set(it.id, url);
+    try { v.removeAttribute('src'); v.load(); } catch(e){}
+    try { v.remove(); } catch(e){}
+    arr.forEach(fn => { try { fn(url); } catch(e){} });
+  }
+  timer = setTimeout(() => finish(''), 5000);
+  v.addEventListener('error', () => finish(''), {once:true});
+  v.addEventListener('loadeddata', () => {
+    try { v.currentTime = Math.min(0.1, (v.duration || 0) / 2 || 0.1); } catch(e){ finish(''); }
+  }, {once:true});
+  v.addEventListener('seeked', () => {
+    try {
+      const c = document.createElement('canvas');
+      const w = 240, h = 240;
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      const sw = v.videoWidth || w, sh = v.videoHeight || h;
+      const s = Math.max(w / sw, h / sh);
+      const dw = sw * s, dh = sh * s;
+      ctx.drawImage(v, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      finish(c.toDataURL('image/jpeg', 0.72));
+    } catch(e){ finish(''); }
+  }, {once:true});
+  v.src = '/v/' + encodeURIComponent(it.id) + '#t=0.1';
+}
+
+function bgPickMedia(b, it, kind){
+  if (kind === 'video'){
+    const cached = bgPosters.get(it.id);
+    if (cached){
+      const im = document.createElement('img');
+      im.alt = ''; im.decoding = 'async'; im.src = cached;
+      b.appendChild(im);
+      b.appendChild(el('span','vd','▶'));
+    } else {
+      const ph = el('span','pick-ph','▶');
+      ph.setAttribute('aria-hidden','true');
+      b.appendChild(ph);
+    }
+    return;
+  }
+  const im = document.createElement('img');
+  im.alt = ''; im.loading = 'lazy'; im.decoding = 'async';
+  im.src = '/v/' + encodeURIComponent(it.id);
+  b.appendChild(im);
+}
+
+function bgPickApplyPoster(id, url){
+  const grid = bgPickGrid;
+  if (!grid) return;
+  const picks = grid.querySelectorAll('.pick');
+  for (let i = 0; i < picks.length; i++){
+    if (picks[i].getAttribute('data-id') !== id) continue;
+    const b = picks[i];
+    if (b.querySelector('img')) return;
+    const ph = b.querySelector('.pick-ph');
+    if (ph) ph.remove();
+    const im = document.createElement('img');
+    im.alt = ''; im.decoding = 'async'; im.src = url;
+    b.insertBefore(im, b.firstChild);
+    if (!b.querySelector('.vd')) b.appendChild(el('span','vd','▶'));
+    return;
+  }
+}
+
+// 面板只在第一次打开时构建一次；构建放在升起动画开始之前，缩略图放到动画结束后再加载
+function buildBGPanel(){
+  if (bgBuilt) return;
+  bgBuilt = true;
   bgBody.innerHTML = '';
-  bgBody.scrollTop = 0;
 
   bgBody.appendChild(el('div','sect','预设'));
   const grid = el('div','sw-grid');
@@ -2366,6 +2753,7 @@ async function openBG(){
   bgBody.appendChild(pickGrid);
   const note = el('div','bgnote','读取中…');
   bgBody.appendChild(note);
+  bgPickGrid = pickGrid; bgPickNote = note;
 
   bgBody.appendChild(el('div','sect','效果'));
   const sliders = [];
@@ -2435,6 +2823,15 @@ async function openBG(){
   bgBody.appendChild(el('div','sect','两侧'));
   addSlider('模糊', 'edgeBlur', 0, 40, '');
   bgBody.appendChild(el('div','bgnote','电脑上背景列两侧用同一张图的模糊版，0 就是纯黑'));
+
+  bgBody.appendChild(el('div','sect','顶栏 / 输入框'));
+  addSlider('顶栏深浅', 'headerA', 10, 100, '%');
+  addSlider('输入框深浅', 'composerA', 10, 100, '%');
+  bgBody.appendChild(el('div','bgnote','数值越大底色越深；有背景图时会自动略通透一些'));
+
+  bgBody.appendChild(el('div','sect','下雪'));
+  addSlider('雪花', 'snow', 0, 100, '%');
+  bgBody.appendChild(el('div','bgnote','0 就是关闭；柔光雪点，减少动态效果模式下不显示'));
 
   bgBody.appendChild(el('div','sect','主题色'));
   const thRow = el('div','th-grid');
@@ -2511,57 +2908,100 @@ async function openBG(){
     fitTabs.sync();
     syncThemeUI(true);
   };
-  window.__bgSyncPanel();
-  markBG();
-  requestAnimationFrame(() => { if (bgPanel.classList.contains('on')) markBG(); });
+  bgSyncPanelNow(true);
+}
 
-  // 已投递的图片和视频，最新的排前面
+// 已投递的图片和视频，最新的排前面；列表没变就复用已有缩略图
+async function bgLoadPicks(){
+  if (!bgBuilt) return;
+  const seq = ++bgPickSeq;
+  let j;
   try {
     const r = await fetch('/api/items', {cache:'no-store'});
-    const j = await r.json();
-    const list = (j.items || []).filter(it => it.kind === 'file' && bgKindOf(it.name)).reverse();
-    pickGrid.innerHTML = '';
-    pickGrid.appendChild(el('span','u015-frame'));
-    if (!list.length){
-      note.textContent = '还没有图片或视频，上面传一个就会出现在这里';
-    } else {
-      note.textContent = '共 ' + list.length + ' 个 · 剩余空间 ' + j.free;
-      list.forEach(it => {
-        const kind = bgKindOf(it.name);
-        const b = el('button','pick');
-        b.type = 'button';
-        b.setAttribute('role','radio');
-        b.setAttribute('aria-checked','false');
-        b.setAttribute('data-id', it.id);
-        b.title = it.name;
-        if (kind === 'video'){
-          const v = document.createElement('video');
-          v.src = '/v/' + encodeURIComponent(it.id) + '#t=0.1';
-          v.preload = 'metadata'; v.muted = true; v.setAttribute('muted','');
-          v.setAttribute('playsinline','');
-          b.appendChild(v);
-          b.appendChild(el('span','vd','▶'));
-        } else {
-          const im = document.createElement('img');
-          im.loading = 'lazy'; im.src = '/v/' + encodeURIComponent(it.id);
-          b.appendChild(im);
-        }
-        const dot = el('i','u015-dot');
-        dot.setAttribute('aria-hidden','true');
-        dot.innerHTML = '<svg viewBox="0 0 16 16"><path d="M3.5 8.4l3 3 6-6.4"/></svg>';
-        b.appendChild(dot);
-        b.onclick = () => { bgSetItem(it); toast('已设为背景'); };
-        pickGrid.appendChild(b);
-      });
+    j = await r.json();
+  } catch(e){
+    if (seq === bgPickSeq && !bgPickSig) bgPickNote.textContent = '读取失败，稍后再试';
+    return;
+  }
+  if (seq !== bgPickSeq) return;
+  const list = (j.items || []).filter(it => it.kind === 'file' && bgKindOf(it.name)).reverse();
+  const sig = list.map(it => it.id).join(',');
+  bgPickNote.textContent = list.length ? ('共 ' + list.length + ' 个 · 剩余空间 ' + j.free) : '还没有图片或视频，上面传一个就会出现在这里';
+  if (sig === bgPickSig){ markBG(); return; }
+  bgPickSig = sig;
+  const pickGrid = bgPickGrid;
+  pickGrid.innerHTML = '';
+  pickGrid.appendChild(el('span','u015-frame'));
+  list.forEach(it => {
+    const kind = bgKindOf(it.name);
+    const b = el('button','pick');
+    b.type = 'button';
+    b.setAttribute('role','radio');
+    b.setAttribute('aria-checked','false');
+    b.setAttribute('data-id', it.id);
+    b.title = it.name;
+    bgPickMedia(b, it, kind);
+    if (kind === 'video' && !bgPosters.has(it.id)){
+      bgPosterLoad(it, url => { if (url) bgPickApplyPoster(it.id, url); });
     }
-    markBG();
-  } catch(e){ note.textContent = '读取失败，稍后再试'; }
+    const dot = el('i','u015-dot');
+    dot.setAttribute('aria-hidden','true');
+    dot.innerHTML = '<svg viewBox="0 0 16 16"><path d="M3.5 8.4l3 3 6-6.4"/></svg>';
+    b.appendChild(dot);
+    b.onclick = () => { bgSetItem(it); toast('已设为背景'); };
+    pickGrid.appendChild(b);
+  });
+  markBG();
+}
+
+function openBG(){
+  // 已经打开时（上传完成、恢复默认）只刷新内容，不重播升起动画
+  if (bgPanel.classList.contains('on') && !bgClosing){
+    if (bgPickGrid) bgPickGrid.classList.remove('is-wait');
+    bgSyncPanelNow(false);
+    bgLoadPicks();
+    return;
+  }
+  const wasOn = bgPanel.classList.contains('on');
+  bgClosing = false;
+  bgPanel.classList.add('on');
+  bgPanel.setAttribute('aria-hidden','false');
+  if (bgBtn) bgBtn.setAttribute('aria-expanded','true');
+  // 面板构建放在升起动画开始之前，缩略图等动画结束后再加载，避免动画期间重建 DOM / 解码图片造成卡顿
+  buildBGPanel();
+  bgBody.scrollTop = 0;
+  bgSyncPanelNow(false);
+  // 重开时缓存里已有缩略图，动画期间先隐藏媒体，只留深色占位块，避免升起时重新栅格化/解码
+  if (bgPickGrid) bgPickGrid.classList.add('is-wait');
+  const afterOpen = () => {
+    if (!bgPanel.classList.contains('on') || bgClosing) return;
+    if (bgPickGrid) bgPickGrid.classList.remove('is-wait');
+    bgLoadPicks();
+  };
+  if (window.__bgSheet){
+    if (wasOn || reduceMotion){
+      window.__bgSheet.open(afterOpen);
+    } else {
+      window.__bgSheet.prepare();
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (bgPanel.classList.contains('on') && !bgClosing) window.__bgSheet.open(afterOpen);
+      }));
+    }
+  }
 }
 
 function closeBG(){
-  bgPanel.classList.remove('on');
-  bgPanel.setAttribute('aria-hidden','true');
-  if (window.__bgSheet) window.__bgSheet.close();
+  if (!bgPanel.classList.contains('on') || bgClosing) return;
+  bgClosing = true;
+  if (bgBtn) bgBtn.setAttribute('aria-expanded','false');
+  const finish = () => {
+    bgPanel.classList.remove('on');
+    bgPanel.setAttribute('aria-hidden','true');
+    if (bgPickGrid) bgPickGrid.classList.remove('is-wait');
+    bgClosing = false;
+    if (bgBtn) bgBtn.focus({ preventScroll: true });
+  };
+  if (window.__bgSheet) window.__bgSheet.close(finish); else finish();
 }
 window.addEventListener('resize', () => {
   if (!bgPanel.classList.contains('on')) return;
